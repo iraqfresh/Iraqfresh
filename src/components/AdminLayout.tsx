@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   ExternalLink,
@@ -19,6 +19,32 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const { user, authReady, isAdmin, checkingAdmin, signOutUser } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const prevTitle = document.title;
+    document.title =
+      location.pathname === ADMIN_ITEMS_PATH
+        ? 'إدارة الأصناف — عراق فريش'
+        : 'لوحة التحكم — عراق فريش';
+    let meta = document.querySelector('meta[name="robots"]');
+    let created = false;
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'robots');
+      document.head.appendChild(meta);
+      created = true;
+    }
+    const prevContent = meta.getAttribute('content');
+    meta.setAttribute('content', 'noindex, nofollow');
+    return () => {
+      document.title = prevTitle;
+      if (created) {
+        meta?.remove();
+      } else if (prevContent !== null) {
+        meta?.setAttribute('content', prevContent);
+      }
+    };
+  }, [location.pathname]);
 
   if (!authReady || checkingAdmin) {
     return (

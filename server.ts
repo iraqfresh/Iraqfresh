@@ -22,6 +22,12 @@ const imageBetaAi = new GoogleGenAI({
 
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
   app.use(express.json({ limit: '2mb' }));
 
   app.get('/api/health', (_req, res) => {
@@ -44,7 +50,7 @@ async function startServer() {
       if (!process.env.GEMINI_API_KEY) {
         return res.status(503).json({
           error:
-            'مفتاح Gemini API المدفوع غير مُعدّ حالياً. يمكنك إعداده من قائمة Settings > Secrets لتوليد طبقات جديدة، أو استخدام القوالب الجاهزة للتعديل والتصدير مباشرة.',
+            'خدمة توليد التصاميم التلقائي غير مفعّلة حالياً على الخادم. يمكنك استخدام القوالب الجاهزة وتعديلها وتصديرها مباشرة.',
         });
       }
 
@@ -97,19 +103,19 @@ async function startServer() {
       if (status === 401 || status === 403 || detail.includes('API_KEY_INVALID') || detail.includes('PERMISSION_DENIED')) {
         return res.status(status).json({
           error:
-            'يتطلب نموذج Nano Banana 3 مفتاح Gemini API مدفوعاً ومفعّلاً من Settings > Secrets.',
+            'خدمة توليد التصاميم غير مفعّلة حالياً. يمكنك تعديل القوالب الجاهزة وتصديرها مباشرة.',
         });
       }
 
       if (status === 429 || detail.includes('RESOURCE_EXHAUSTED')) {
         return res.status(429).json({
           error:
-            'تم تجاوز حد الاستخدام أو يتطلب النموذج مفتاح API مرتبطاً بحساب فوترة في Settings > Secrets.',
+            'تم الوصول للحد الأقصى لطلبات التوليد حالياً. يرجى المحاولة لاحقاً أو استخدام القوالب الجاهزة.',
         });
       }
 
       return res.status(500).json({
-        error: `تعذر توليد تصميم الطبقات: ${detail}`,
+        error: 'تعذر توليد التصميم حالياً. يرجى المحاولة مرة أخرى.',
       });
     }
   });
@@ -123,8 +129,19 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
+    app.use(
+      '/assets',
+      express.static(path.join(distPath, 'assets'), {
+        maxAge: '1y',
+        immutable: true,
+      })
+    );
+    app.use(express.static(distPath, { maxAge: '1h', index: false }));
+    app.get('*', (req, res) => {
+      if (req.path === '/portal-iraq-fresh-9x7k' || req.path.startsWith('/admin')) {
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      }
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

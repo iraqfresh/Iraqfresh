@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { AlertCircle, Loader2, Lock, LogOut, ShieldCheck } from 'lucide-react';
 import { IRAQ_FRESH_MENU } from '../data/menu';
@@ -9,6 +9,29 @@ export function SecretSignInPage() {
   const { user, authReady, isAdmin, checkingAdmin, authError, signInWithGoogle, signOutUser } =
     useAuth();
   const [signingIn, setSigningIn] = useState(false);
+
+  useEffect(() => {
+    const prevTitle = document.title;
+    document.title = 'بوابة الإدارة — عراق فريش';
+    let meta = document.querySelector('meta[name="robots"]');
+    let created = false;
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'robots');
+      document.head.appendChild(meta);
+      created = true;
+    }
+    const prevContent = meta.getAttribute('content');
+    meta.setAttribute('content', 'noindex, nofollow');
+    return () => {
+      document.title = prevTitle;
+      if (created) {
+        meta?.remove();
+      } else if (prevContent !== null) {
+        meta?.setAttribute('content', prevContent);
+      }
+    };
+  }, []);
 
   if (authReady && !checkingAdmin && user && isAdmin) {
     return <Navigate to={ADMIN_DASHBOARD_PATH} replace />;

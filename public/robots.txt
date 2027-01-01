@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /portal-iraq-fresh-9x7k
+Disallow: /admin/

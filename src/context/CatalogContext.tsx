@@ -256,10 +256,9 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
 
   const uploadItemImage = useCallback(
     async (item: ManagedMenuItem, imageUrl: string) => {
-      const uid = requireAdminUid();
-      await upsertMediaDoc(item.docId, imageUrl, uid);
+      requireAdminUid();
 
-      // Update or create metadata record so hasImage stays in sync
+      // Update or create metadata record and product_media in one coordinated flow
       const draft: MenuItemDraft = {
         numericId: item.id,
         docId: item.docId,
@@ -274,7 +273,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       };
       await saveMenuItem(draft, imageUrl);
     },
-    [saveMenuItem, upsertMediaDoc]
+    [saveMenuItem]
   );
 
   const removeItemImage = useCallback(

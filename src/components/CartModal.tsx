@@ -75,16 +75,21 @@ export function CartModal({
     }
   }, [isOpen, step, confirmedSnapshot]);
 
-  // Close modal on Escape
+  // Lock body scroll and close modal on Escape
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         handleCloseModal();
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [isOpen, step]);
 
   // If cart empties while viewing cart or checkout, close automatically

@@ -14,7 +14,6 @@ import { CategoryBar } from '../components/CategoryBar';
 import { ProductCard } from '../components/ProductCard';
 import { FloatingCart, type FlyingOrb } from '../components/FloatingCart';
 import { CartModal } from '../components/CartModal';
-import { LayeredStudioModal } from '../components/LayeredStudioModal';
 
 const CART_STORAGE_KEY = 'iraq_fresh_cart_v1';
 
@@ -23,7 +22,20 @@ function loadInitialCart(): CartItem[] {
     const raw = window.localStorage.getItem(CART_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as CartItem[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (line): line is CartItem =>
+        Boolean(line) &&
+        typeof line.key === 'string' &&
+        typeof line.itemId === 'number' &&
+        typeof line.name_ar === 'string' &&
+        typeof line.unitPrice === 'number' &&
+        Number.isFinite(line.unitPrice) &&
+        line.unitPrice > 0 &&
+        typeof line.quantity === 'number' &&
+        Number.isInteger(line.quantity) &&
+        line.quantity > 0
+    );
   } catch {
     return [];
   }
@@ -35,7 +47,6 @@ export function MenuPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [cart, setCart] = useState<CartItem[]>(loadInitialCart);
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [isStudioOpen, setIsStudioOpen] = useState(false);
   const [flyingOrbs, setFlyingOrbs] = useState<FlyingOrb[]>([]);
   const [bounceSignal, setBounceSignal] = useState(0);
 
@@ -59,11 +70,6 @@ export function MenuPage() {
   const totalCatalogItems = useMemo(
     () => publicCategories.reduce((sum, cat) => sum + cat.items.length, 0),
     [publicCategories]
-  );
-
-  const totalVisibleItems = useMemo(
-    () => filteredCategories.reduce((sum, cat) => sum + cat.items.length, 0),
-    [filteredCategories]
   );
 
   const { totalItems } = useMemo(() => getCartTotals(cart), [cart]);
@@ -127,8 +133,6 @@ export function MenuPage() {
       <Header
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        totalVisibleItems={totalVisibleItems}
-        onOpenStudio={() => setIsStudioOpen(true)}
       />
 
       <CategoryBar
@@ -236,11 +240,6 @@ export function MenuPage() {
         onClose={() => setIsCartOpen(false)}
         onUpdateQuantity={handleUpdateQuantity}
         onClearCart={handleClearCart}
-      />
-
-      <LayeredStudioModal
-        isOpen={isStudioOpen}
-        onClose={() => setIsStudioOpen(false)}
       />
     </div>
   );

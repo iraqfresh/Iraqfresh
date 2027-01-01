@@ -132,11 +132,16 @@ export function LayeredStudioModal({ isOpen, onClose }: LayeredStudioModalProps)
 
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [isOpen, onClose]);
 
   const mutateSvg = (mutator: (svgEl: SVGSVGElement) => void) => {
@@ -353,7 +358,7 @@ export function LayeredStudioModal({ isOpen, onClose }: LayeredStudioModalProps)
                     htmlFor="svg-ai-prompt"
                     className="mb-2 block text-xs font-bold text-zinc-200"
                   >
-                    توليد تصميم جديد بطبقات SVG قابلة للتعديل (Nano Banana 3)
+                    توليد تصميم جديد بطبقات SVG قابلة للتعديل
                   </label>
                   <div className="flex flex-col gap-2.5 sm:flex-row">
                     <input

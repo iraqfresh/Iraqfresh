@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+  type FormEvent,
+} from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -126,7 +134,21 @@ export function AdminItemsPage() {
   const [editorSaving, setEditorSaving] = useState(false);
   const [editorCompressing, setEditorCompressing] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
+  const [isDraggingImage, setIsDraggingImage] = useState(false);
   const modalFileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const paramCat = Number(searchParams.get('category')) || 0;
+    setSelectedCategory(paramCat);
+  }, [searchParams]);
+
+  const handleCategoryChange = (catId: number) => {
+    setSelectedCategory(catId);
+    const next = new URLSearchParams(searchParams);
+    if (catId === 0) next.delete('category');
+    else next.set('category', String(catId));
+    setSearchParams(next, { replace: true });
+  };
 
   useEffect(() => {
     if (searchParams.get('new') === '1') {
@@ -138,6 +160,22 @@ export function AdminItemsPage() {
       setSearchParams(next, { replace: true });
     }
   }, [searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (!editor) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !editorSaving) {
+        setEditor(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [editor, editorSaving]);
 
   const showFeedback = (type: 'success' | 'error', text: string) => {
     setFeedback({ type, text });
@@ -251,6 +289,33 @@ export function AdminItemsPage() {
   const handleModalFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
+    if (!file || !editor) return;
+
+    setEditorError(null);
+    setEditorCompressing(true);
+    try {
+      const compressed = await compressProductImageFile(file);
+      setEditor((prev) =>
+        prev
+          ? {
+              ...prev,
+              imagePreview: compressed,
+              imageChanged: true,
+              imageUrlInput: '',
+            }
+          : prev
+      );
+    } catch (err) {
+      setEditorError(err instanceof Error ? err.message : 'تعذر معالجة الصورة.');
+    } finally {
+      setEditorCompressing(false);
+    }
+  };
+
+  const handleDropImage = async (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDraggingImage(false);
+    const file = e.dataTransfer.files?.[0];
     if (!file || !editor) return;
 
     setEditorError(null);
@@ -438,7 +503,7 @@ export function AdminItemsPage() {
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
           <button
             type="button"
-            onClick={() => setSelectedCategory(0)}
+            onClick={() => handleCategoryChange(0)}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
               selectedCategory === 0
                 ? 'bg-[#A3E635] text-[#0D1A12]'
@@ -451,7 +516,7 @@ export function AdminItemsPage() {
             <button
               key={cat.id}
               type="button"
-              onClick={() => setSelectedCategory(cat.id)}
+              onClick={() => handleCategoryChange(cat.id)}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 selectedCategory === cat.id
                   ? 'bg-[#A3E635] text-[#0D1A12]'
@@ -692,6 +757,11 @@ export function AdminItemsPage() {
           role="dialog"
           aria-modal="true"
           aria-label={editor.mode === 'create' ? 'إضافة صنف جديد' : 'تعديل الصنف'}
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !editorSaving) {
+              setEditor(null);
+            }
+          }}
         >
           <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-[#1B1B20] border border-white/[0.1] shadow-2xl">
             <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 bg-[#1B1B20] border-b border-white/[0.08]">
@@ -721,7 +791,19 @@ export function AdminItemsPage() {
                   صورة بطاقة المنتج (نسبة 4:3)
                 </label>
 
-                <div className="rounded-xl bg-[#121215] border border-dashed border-white/[0.14] p-3 space-y-3">
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDraggingImage(true);
+                  }}
+                  onDragLeave={() => setIsDraggingImage(false)}
+                  onDrop={handleDropImage}
+                  className={`rounded-xl bg-[#121215] border border-dashed p-3 space-y-3 transition-colors ${
+                    isDraggingImage
+                      ? 'border-[#A3E635] bg-[#A3E635]/5'
+                      : 'border-white/[0.14]'
+                  }`}
+                >
                   {editor.imagePreview ? (
                     <div className="relative aspect-[4/3] w-full rounded-lg overflow-hidden bg-[#18181D]">
                       <img
@@ -753,7 +835,9 @@ export function AdminItemsPage() {
                   ) : (
                     <div className="py-6 flex flex-col items-center justify-center text-center gap-1.5 text-[#71717A]">
                       <ImageIcon className="w-7 h-7 opacity-50" />
-                      <p className="text-xs">اختر صورة من جهازك (JPG / PNG / WebP)</p>
+                      <p className="text-xs">
+                        اسحب وأفلت صورة هنا أو اختر من جهازك (JPG / PNG / WebP)
+                      </p>
                     </div>
                   )}
 

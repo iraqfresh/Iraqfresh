@@ -43,7 +43,7 @@ export function FloatingCart({
         ref={anchorRef}
         data-testid="cart-anchor"
         aria-hidden="true"
-        className="pointer-events-none fixed bottom-6 left-6 z-40 h-14 w-14"
+        className="pointer-events-none fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-6 z-40 h-14 w-14"
       />
 
       {/* Fixed overlay layer for curved parabolic fly-to-cart particles */}
@@ -111,7 +111,7 @@ export function FloatingCart({
               stiffness: 420,
               damping: 22,
             }}
-            className="fixed bottom-6 left-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#A3E635] text-[#121215] shadow-[0_10px_30px_rgba(0,0,0,0.55)] ring-1 ring-white/20 transition-colors hover:bg-[#BEF264] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A3E635] cursor-pointer"
+            className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#A3E635] text-[#121215] shadow-[0_10px_30px_rgba(0,0,0,0.55)] ring-1 ring-white/20 transition-colors hover:bg-[#BEF264] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A3E635] cursor-pointer"
           >
             <ShoppingBag className="h-6 w-6 stroke-[2.25]" aria-hidden="true" />
             <motion.span

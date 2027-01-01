@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { MenuCategory } from '../data/menu';
 
 interface CategoryBarProps {
@@ -11,6 +12,24 @@ export function CategoryBar({
   selectedCategoryId,
   onSelectCategory,
 }: CategoryBarProps) {
+  const buttonRefs = useRef<Map<number | 'all', HTMLButtonElement>>(new Map());
+
+  useEffect(() => {
+    const activeBtn = buttonRefs.current.get(selectedCategoryId);
+    if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+      activeBtn.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
+    }
+  }, [selectedCategoryId]);
+
+  const setBtnRef = (key: number | 'all') => (el: HTMLButtonElement | null) => {
+    if (el) buttonRefs.current.set(key, el);
+    else buttonRefs.current.delete(key);
+  };
+
   return (
     <nav
       aria-label="أقسام المنيو"
@@ -19,6 +38,7 @@ export function CategoryBar({
       <div className="relative mx-auto max-w-6xl px-4 py-2.5 sm:px-6">
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5 pl-8">
           <button
+            ref={setBtnRef('all')}
             type="button"
             onClick={() => onSelectCategory('all')}
             aria-pressed={selectedCategoryId === 'all'}
@@ -36,6 +56,7 @@ export function CategoryBar({
             return (
               <button
                 key={category.id}
+                ref={setBtnRef(category.id)}
                 type="button"
                 onClick={() => onSelectCategory(category.id)}
                 aria-pressed={isActive}
